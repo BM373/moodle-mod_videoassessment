@@ -1245,6 +1245,19 @@ function videoassessment_auto_duplicate_rubric($contextid, $forceupdate = false)
  */
 function videoassessment_extend_settings_navigation($settings, navigation_node $videoassessmentnode) {
     global $PAGE, $DB;
+
+    // 2026-12 request #2: make the rubric from a spreadsheet.
+    if (has_capability('moodle/grade:managegradingforms', $PAGE->cm->context)) {
+        $videoassessmentnode->add(
+            get_string('rubricimport', 'videoassessment'),
+            new moodle_url('/mod/videoassessment/rubric/import.php', ['id' => $PAGE->cm->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'videoassessmentrubricimport',
+            new pix_icon('i/import', '')
+        );
+    }
+
     $areaname = '';
     if (optional_param('areaid', null, PARAM_INT)) {
         $areaname = videoassessment_get_areaname_by_id(required_param('areaid', PARAM_INT));
