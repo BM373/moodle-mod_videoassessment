@@ -4166,15 +4166,40 @@ class va {
      * @return void
      */
     private function download_xls_report() {
-        global $CFG, $DB;
+        $table = $this->build_xls_report();
+        if (optional_param('csv', 0, PARAM_BOOL)) {
+            $table->csv();
+        } else {
+            $table->xls();
+        }
+        exit();
+    }
+
+    /**
+     * Build the report that "Download results in Excel" sends.
+     *
+     * The first sheet has one row per assessment with its rubric scores. Each
+     * row also carries the learner's total, the weighted total that the grade
+     * table shows and the gradebook receives. A learner usually has several
+     * rows there, so the second sheet lists each learner once with the averages
+     * and the total, ready to copy into another spreadsheet (2026-12 request #1).
+     * A total the grade table hides (see is_total_visible()) stays empty here.
+     *
+     * @return table_export
+     */
+    public function build_xls_report(): table_export {
+        global $DB;
 
         $groupid = groups_get_activity_group($this->cm, true);
         $currentgroup = groups_get_group($groupid, 'name');
 
         $table = new table_export();
         $table->filename = $this->cm->name . '.xls';
+        $table->add_sheet(get_string('pluginname', 'gradingform_rubric'));
+        $table->set_column_width(1, 4, 30);
         $fullnamestr = util::get_fullname_label();
-        $table->set(0, 0, self::str('title') . ' ' . $this->cm->name);
+        $title = self::str('title') . ' ' . $this->cm->name;
+        $table->set(0, 0, $title);
         $table->set(1, 0, get_string('idnumber'));
         $table->set(1, 1, $fullnamestr);
         $table->set(1, 2, self::str('groupname'));
@@ -4182,7 +4207,8 @@ class va {
         $table->set(1, 4, self::str('assessedby') . ' (' . get_string('idnumber') . ')');
         $table->set(1, 5, self::str('assessedby') . ' (' . $fullnamestr . ')');
         $table->set(1, 6, self::str('total'));
-        $fixedcolumns = 7;
+        $table->set(1, 7, self::str('studenttotal'));
+        $fixedcolumns = 8;
 
         $rubric = new rubric($this);
         $headercriteria = [];
@@ -4205,21 +4231,18 @@ class va {
             $table->set(1, $index + $fixedcolumns, $criterion);
         }
 
-        $users = $this->get_students('u.id, u.lastname, u.firstname, u.idnumber', $groupid);
-        $timingstrs = [
-            'before' => $this->timing_str('before'),
-            'after' => $this->timing_str('after'),
-        ];
+        // All name fields, or fullname() complains about the missing ones.
+        $namefields = \core_user\fields::for_name();
+        $users = $this->get_students('u.id, u.idnumber, ' . $namefields->get_sql('u', false, '', '', false)->selects, $groupid);
+        $gradernamefields = $namefields->get_sql('', false, '', '', false)->selects;
         $gradertypestrs = [
             'teacher' => self::str('teacher'),
             'self' => self::str('self'),
             'peer' => self::str('peer'),
             'class' => self::str('class'),
         ];
-        $row = 2;
+        $learners = [];
         foreach ($users as $user) {
-            $fullname = fullname($user);
-
             if (!empty($currentgroup)) {
                 $groupname = $currentgroup->name;
             } else {
@@ -4235,13 +4258,27 @@ class va {
                 $groupname = implode(', ', $groupname);
             }
 
+            $agg = $this->get_aggregated_grades($user->id);
+            $learners[] = (object) [
+                'user' => $user,
+                'fullname' => fullname($user),
+                'groupname' => $groupname,
+                'agg' => $agg,
+                'total' => $this->is_total_visible($agg) ? $this->export_grade($agg->gradebefore) : null,
+            ];
+        }
+
+        $row = 2;
+        foreach ($learners as $learner) {
+            $user = $learner->user;
             foreach ($this->gradingareas as $gradingarea) {
                 $gradeitems = $this->get_grade_items($gradingarea, $user->id);
                 if ($controller = $rubric->get_available_controller($gradingarea)) {
                     foreach ($gradeitems as $gradeitem) {
                         $table->set($row, 0, $user->idnumber);
-                        $table->set($row, 1, $fullname);
-                        $table->set($row, 2, $groupname);
+                        $table->set($row, 1, $learner->fullname);
+                        $table->set($row, 2, $learner->groupname);
+                        $table->set($row, 7, $learner->total);
                         if (preg_match('/^(before|after)(self|peer|teacher|class)$/', $gradingarea, $m)) {
                             $table->set($row, 3, $gradertypestrs[$m[2]]);
 
@@ -4249,7 +4286,7 @@ class va {
                                 $grader = $DB->get_record(
                                     'user',
                                     ['id' => $gradeitem->grader],
-                                    'id, lastname, firstname, idnumber'
+                                    'id, idnumber, ' . $gradernamefields
                                 );
                                 if ($grader) {
                                     $gradername = fullname($grader);
@@ -4266,7 +4303,7 @@ class va {
                             $instance = $instances[0];
                             $definition = $instance->get_controller()->get_definition();
                             $filling = $instance->get_rubric_filling();
-                            $table->set($row, 6, $gradeitem->grade);
+                            $table->set($row, 6, $this->export_grade($gradeitem->grade));
 
                             foreach ($definition->rubric_criteria as $id => $criterion) {
                                 $critfilling = $filling['criteria'][$id];
@@ -4285,12 +4322,45 @@ class va {
             }
         }
 
-        if (optional_param('csv', 0, PARAM_BOOL)) {
-            $table->csv();
-        } else {
-            $table->xls(true);
+        // One row per learner, in the order of the first sheet.
+        $table->add_sheet(self::str('totalssheet'));
+        $table->set_column_width(1, 2, 30);
+        $table->set(0, 0, $title);
+        $table->set(1, 0, get_string('idnumber'));
+        $table->set(1, 1, $fullnamestr);
+        $table->set(1, 2, self::str('groupname'));
+        $totalcolumns = ['class', 'self', 'peer', 'teacher'];
+        foreach ($totalcolumns as $index => $gradertype) {
+            $table->set(1, 3 + $index, $gradertypestrs[$gradertype] . ' (' . (int) $this->va->{'rating' . $gradertype} . '%)');
         }
-        exit();
+        $table->set(1, 3 + count($totalcolumns), self::str('total'));
+
+        $row = 2;
+        foreach ($learners as $learner) {
+            $table->set($row, 0, $learner->user->idnumber);
+            $table->set($row, 1, $learner->fullname);
+            $table->set($row, 2, $learner->groupname);
+            foreach ($totalcolumns as $index => $gradertype) {
+                $table->set($row, 3 + $index, $this->export_grade($learner->agg->{'gradebefore' . $gradertype} ?? -1));
+            }
+            $table->set($row, 3 + count($totalcolumns), $learner->total);
+            $row++;
+        }
+
+        return $table;
+    }
+
+    /**
+     * A grade for the Excel report: a number, or null for "not assessed" (-1).
+     *
+     * @param mixed $grade Grade from the aggregation table.
+     * @return int|null
+     */
+    private function export_grade($grade): ?int {
+        if ($grade === null || (int) $grade < 0) {
+            return null;
+        }
+        return (int) $grade;
     }
 
     /**
