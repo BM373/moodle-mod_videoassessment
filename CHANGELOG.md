@@ -34,6 +34,11 @@ and (from this fork onwards) uses [Semantic Versioning](https://semver.org/spec/
   library cannot read the old `.xls` format. The import is refused once anyone has been
   assessed with the rubric, because the saved assessments refer to its criteria.
 
+#### Security
+- **Learners could download everyone's results.** The *Download results in Excel* link
+  is shown to teachers only, but its address worked for anyone who could open the
+  activity. It now requires the capability to grade (`mod/videoassessment:grade`).
+
 ### GitHub releases from `version.php`
 
 #### Added

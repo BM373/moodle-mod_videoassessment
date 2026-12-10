@@ -4185,10 +4185,17 @@ class va {
      * and the total, ready to copy into another spreadsheet (2026-12 request #1).
      * A total the grade table hides (see is_total_visible()) stays empty here.
      *
+     * Only graders may build it: it holds every learner's scores, and the
+     * download link is shown to them alone, but the action URL works for
+     * anyone who can open the activity.
+     *
      * @return table_export
+     * @throws \required_capability_exception Without mod/videoassessment:grade.
      */
     public function build_xls_report(): table_export {
         global $DB;
+
+        $this->teacher_only();
 
         $groupid = groups_get_activity_group($this->cm, true);
         $currentgroup = groups_get_group($groupid, 'name');

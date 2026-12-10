@@ -153,6 +153,18 @@ final class xls_report_test extends \advanced_testcase {
     }
 
     /**
+     * A learner cannot download everyone's scores through the action URL.
+     */
+    public function test_a_learner_cannot_build_the_report(): void {
+        $this->resetAfterTest();
+        $va = $this->make_activity();
+        $this->setUser($this->student);
+
+        $this->expectException(\required_capability_exception::class);
+        $va->build_xls_report();
+    }
+
+    /**
      * Each assessment row on the first sheet carries the learner's total.
      */
     public function test_every_row_of_a_learner_carries_the_total(): void {
