@@ -36,6 +36,12 @@ and (from this fork onwards) uses [Semantic Versioning](https://semver.org/spec/
   and accepted. It is shown only when the activity sends submitted videos to the AI and
   the site's AI is set up.
 
+#### Security
+- **Learners could download everyone's results.** The *Download results in Excel* link
+  is shown to teachers only, but its address worked for anyone who could open the
+  activity. It now requires the capability to grade (`mod/videoassessment:grade`).
+  PR #68 makes the same check in its rewritten report; keep that one when the two meet.
+
 ### GitHub releases from `version.php`
 
 #### Added

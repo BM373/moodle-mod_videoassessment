@@ -4235,6 +4235,9 @@ class va {
     private function download_xls_report() {
         global $CFG, $DB;
 
+        // The report holds every learner's scores and comments.
+        $this->teacher_only();
+
         $groupid = groups_get_activity_group($this->cm, true);
         $currentgroup = groups_get_group($groupid, 'name');
 
