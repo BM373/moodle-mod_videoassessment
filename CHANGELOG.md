@@ -7,6 +7,38 @@ and (from this fork onwards) uses [Semantic Versioning](https://semver.org/spec/
 
 ## [Unreleased]
 
+### 2026-12 requests: Excel totals and rubric import (release 1.3.0-beta7, build `2026121100`)
+
+#### Added
+- **The Excel download has each learner's total.** *Download results in Excel* still
+  lists one row per assessment. A new column, *Student total*, after *Total* gives the
+  learner's weighted total on each of the learner's rows: the number in the grade
+  table's *Total* column and in the gradebook. The criteria columns move one column to
+  the right. A second sheet, *Totals*, lists each learner once (ID number, name, group,
+  the class, self, peer and teacher averages with their weighting, and the total), in
+  the order of the first sheet, so the totals can be copied in one go. Totals and
+  averages are number cells, not text; so is each assessment's *Total*, which used to
+  be text. A total that the grade table shows as "-" (for example before the learner's
+  self-assessment) is left empty. The fairness bonuses and the final score are not
+  included, because they are not stored.
+- **Rubrics can be made in Excel.** *Import rubric from Excel* (in the activity's
+  navigation, next to *Advanced grading*, and as a box on the *Advanced grading* page) offers a template to download and
+  takes the filled-in file back. Each row is a criterion: the criterion in column A,
+  then a level description and its points in each pair of columns. The first row holds
+  the headings. The import applies the rubric editor's checks (a description for every
+  criterion and level, points that are numbers of zero or more, at least two levels with
+  different points) and lists any mistake with its row number. The rubric is saved for
+  the teacher, self, peer and class assessments; an existing rubric keeps its name and
+  display options. The template contains the current rubric when there is one, so it can
+  be changed and uploaded again. Files must be `.xlsx` or `.ods`: Moodle's spreadsheet
+  library cannot read the old `.xls` format. The import is refused once anyone has been
+  assessed with the rubric, because the saved assessments refer to its criteria.
+
+#### Security
+- **Learners could download everyone's results.** The *Download results in Excel* link
+  is shown to teachers only, but its address worked for anyone who could open the
+  activity. It now requires the capability to grade (`mod/videoassessment:grade`).
+
 ### GitHub releases from `version.php`
 
 #### Added

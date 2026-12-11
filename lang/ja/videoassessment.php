@@ -575,6 +575,36 @@ $string['results'] = '結果';
 $string['resumerecording'] = '録画再開';
 $string['retakevideo'] = 'ビデオを再撮影';
 $string['reuploadvideo'] = 'リンク済み / アップロード済み動画を差し替える';
+$string['rubricimport'] = 'Excelからルーブリックをインポート';
+$string['rubricimportbutton'] = 'ルーブリックをインポート';
+$string['rubricimportcriterion'] = '評価基準';
+$string['rubricimported'] = 'ルーブリックをインポートしました（評価基準 {$a} 件）。教師・自己・ピア・クラスの評価に使用します。';
+$string['rubricimportexamplecriterion1'] = '強勢とイントネーションのある明瞭な声';
+$string['rubricimportexamplecriterion2'] = 'わかりやすい言葉づかい';
+$string['rubricimportexamplelevel1'] = '不十分';
+$string['rubricimportexamplelevel2'] = 'もう少し';
+$string['rubricimportexamplelevel3'] = '良い';
+$string['rubricimportexamplelevel4'] = '優れている';
+$string['rubricimportfailed'] = 'ルーブリックをインポートできませんでした。次の点を修正して、再度アップロードしてください。';
+$string['rubricimportfile'] = 'ルーブリックのファイル';
+$string['rubricimportfile_help'] = 'テンプレートと同じ形式の Excel ブック（.xlsx）または OpenDocument スプレッドシート（.ods）を選択してください。読み込むのは最初のシートのみです。古い形式（.xls）のブックは、.xlsx 形式で保存し直してから選択してください。';
+$string['rubricimportintro'] = 'このアクティビティのルーブリックを表計算ソフトで作成し、アップロードします。
+
+* 1行が1つの評価基準です。A列に評価基準を入力し、その右に各レベルを「レベルの説明」「点数」の2列ずつ（B列とC列、D列とE列、…）入力してください。
+* 各評価基準には、点数の異なるレベルが2つ以上必要です。レベルの数は評価基準ごとに異なってもかまいません。
+* 1行目は見出しのため、インポートしません。
+* ルーブリックは教師・自己・ピア・クラスの評価に使用します。
+
+アクティビティにルーブリックがある場合、テンプレートにはそのルーブリックが入っています。修正して再度アップロードできます。';
+$string['rubricimportinuse'] = 'このルーブリックで評価済みの動画があるため、インポートで置き換えることはできません。ルーブリックの編集画面からは変更できます。';
+$string['rubricimportlevel'] = 'レベル{$a}';
+$string['rubricimportpoints'] = '点数';
+$string['rubricimportreplaces'] = 'このアクティビティにはルーブリックがあります。インポートすると、教師・自己・ピア・クラスの評価に使用する評価基準とレベルが置き換わります。';
+$string['rubricimportrowerror'] = '{$a->row}行目: {$a->error}';
+$string['rubricimporttemplate'] = 'テンプレートをダウンロード';
+$string['rubricimporttemplatefile'] = '{$a} ルーブリック';
+$string['rubricimporttoolarge'] = '最初のシートが大きすぎるため、ルーブリックとして読み込めません。テンプレートと同じく、1行に1つの評価基準を入力してください。';
+$string['rubricimportunreadable'] = 'ファイルを表計算ファイルとして読み込めませんでした。テンプレートと同じ形式の .xlsx または .ods ファイルをアップロードしてください。';
 $string['rubricnotcompleted'] = '送信する前に、ルーブリックの基準をすべて評価してください。';
 $string['save'] = '保存';
 $string['saveandcreaterubric'] = '保存してルーブリックを作成';
@@ -606,6 +636,7 @@ $string['startrecoding'] = '録画開始';
 $string['stateinfo'] = '提出状況';
 $string['stoprecording'] = '録画停止';
 $string['studentrubric'] = '学生ルーブリック';
+$string['studenttotal'] = '学生の合計点';
 $string['submission'] = '提出';
 $string['submissionby'] = '{$a}による提出';
 $string['tabgrading'] = '採点';
@@ -643,6 +674,7 @@ $string['title'] = 'タイトル:';
 $string['total'] = '合計';
 $string['totalgrade'] = '総合成績';
 $string['totalscore'] = '合計スコア';
+$string['totalssheet'] = '合計点';
 $string['training'] = 'トレーニング';
 $string['trainingdesc'] = 'トレーニング説明';
 $string['trainingdesc_help'] = '学生に採点方法と各ルーブリック基準での教師スコアからの許容差を教える説明を追加してください。学生は合格するためにすべて「○」（教師スコアからの許容差内）を受け取る必要があります。';

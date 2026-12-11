@@ -578,6 +578,36 @@ $string['results'] = 'Results';
 $string['resumerecording'] = 'Resume Recording';
 $string['retakevideo'] = 'Retake a video';
 $string['reuploadvideo'] = 'Replace the linked / uploaded video';
+$string['rubricimport'] = 'Import rubric from Excel';
+$string['rubricimportbutton'] = 'Import rubric';
+$string['rubricimportcriterion'] = 'Criterion';
+$string['rubricimported'] = 'The rubric has been imported (criteria: {$a}). It is used for the teacher, self, peer and class assessments.';
+$string['rubricimportexamplecriterion1'] = 'Clear voice with stress and intonation';
+$string['rubricimportexamplecriterion2'] = 'Easy-to-understand language';
+$string['rubricimportexamplelevel1'] = 'Poor';
+$string['rubricimportexamplelevel2'] = 'Fair';
+$string['rubricimportexamplelevel3'] = 'Good';
+$string['rubricimportexamplelevel4'] = 'Excellent';
+$string['rubricimportfailed'] = 'The rubric was not imported. Correct the following and upload the file again:';
+$string['rubricimportfile'] = 'Rubric file';
+$string['rubricimportfile_help'] = 'An Excel workbook (.xlsx) or an OpenDocument spreadsheet (.ods) laid out like the template. Only the first sheet is read. An old .xls workbook must first be saved as .xlsx.';
+$string['rubricimportintro'] = 'Make this activity\'s rubric in a spreadsheet and upload it here.
+
+* Each row is one criterion. Write the criterion in column A, then each level in a pair of columns: the level description, then its points (B and C, D and E, and so on).
+* A criterion needs at least two levels with different points. Criteria may have different numbers of levels.
+* The first row holds the headings and is not imported.
+* The rubric is used for the teacher, self, peer and class assessments.
+
+When the activity already has a rubric, the template contains it, so you can change it and upload it again.';
+$string['rubricimportinuse'] = 'Videos have already been assessed with this rubric, so an import cannot replace it. You can still change it in the rubric editor.';
+$string['rubricimportlevel'] = 'Level {$a}';
+$string['rubricimportpoints'] = 'Points';
+$string['rubricimportreplaces'] = 'This activity already has a rubric. Importing replaces its criteria and levels for the teacher, self, peer and class assessments.';
+$string['rubricimportrowerror'] = 'Row {$a->row}: {$a->error}';
+$string['rubricimporttemplate'] = 'Download the template';
+$string['rubricimporttemplatefile'] = '{$a} rubric';
+$string['rubricimporttoolarge'] = 'The first sheet is too large to be a rubric. Write one criterion per row, as in the template.';
+$string['rubricimportunreadable'] = 'The file could not be read as a spreadsheet. Upload an .xlsx or .ods file laid out like the template.';
 $string['rubricnotcompleted'] = 'Please complete all rubric criteria before submitting.';
 $string['save'] = 'Save';
 $string['saveandcreaterubric'] = 'Save and create rubric';
@@ -609,6 +639,7 @@ $string['startrecoding'] = 'Start Recording';
 $string['stateinfo'] = 'Videoassess state info';
 $string['stoprecording'] = 'Stop Recording';
 $string['studentrubric'] = 'Student rubric';
+$string['studenttotal'] = 'Student total';
 $string['submission'] = 'Submission';
 $string['submissionby'] = 'Submission by {$a}';
 $string['tabgrading'] = 'Grading';
@@ -647,6 +678,7 @@ $string['title'] = 'Title:';
 $string['total'] = 'Total';
 $string['totalgrade'] = 'Total grade';
 $string['totalscore'] = 'Total    Score';
+$string['totalssheet'] = 'Totals';
 $string['training'] = 'Training';
 $string['trainingdesc'] = 'Training explanation';
 $string['trainingdesc_help'] = 'Add an explanation to teach students how to score and what the accepted difference from teacher scores on each rubric criterion are. The students

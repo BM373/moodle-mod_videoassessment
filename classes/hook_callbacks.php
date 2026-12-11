@@ -47,7 +47,7 @@ class hook_callbacks {
     public static function inject_finish_rubric_button(
         \core\hook\output\before_footer_html_generation $hook
     ): void {
-        global $PAGE;
+        global $DB, $PAGE;
         $pagetype = (string) $PAGE->pagetype;
 
         // Rubric edit form: the "Finish making rubric -> Go to Assess"
@@ -74,6 +74,24 @@ class hook_callbacks {
                 'init',
                 [$viewurl->out(false), get_string('finishmakingrubricaction', 'mod_videoassessment')]
             );
+
+            // An "Import rubric from Excel" box after the core ones (2026-12 request #2),
+            // on the areas that share the imported rubric (not the training area).
+            $areaid = (int) $PAGE->url->get_param('areaid');
+            $areaname = $areaid
+                ? $DB->get_field('grading_areas', 'areaname', ['id' => $areaid])
+                : $PAGE->url->get_param('area');
+            if (
+                in_array($areaname, rubric_import::RUBRIC_AREAS, true)
+                && has_capability('moodle/grade:managegradingforms', $PAGE->context)
+            ) {
+                $importurl = new \moodle_url('/mod/videoassessment/rubric/import.php', ['id' => $managecmid]);
+                $PAGE->requires->js_call_amd(
+                    'mod_videoassessment/import_rubric_manage_button',
+                    'init',
+                    [$importurl->out(false), get_string('rubricimport', 'mod_videoassessment')]
+                );
+            }
         }
     }
 }
