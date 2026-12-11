@@ -7,6 +7,35 @@ and (from this fork onwards) uses [Semantic Versioning](https://semver.org/spec/
 
 ## [Unreleased]
 
+### Uploads from phones and the AI policy (release 1.3.0-beta8, build `2026121101`)
+
+#### Fixed
+- **Videos of 20 to 60 MB could not be uploaded from an iPhone.** On phones and
+  tablets the whole file went to the server in one request. When the screen locked,
+  the learner switched apps or the network changed, that request broke and the upload
+  started again from nothing; the page showed an empty box titled "undefined", or a
+  spinner that never stopped. The file now goes to `upload_chunk.php` in pieces of up
+  to 4 MB (smaller when PHP's upload limits are lower, and halved again if a web
+  server in front of Moodle refuses a request as too large). A piece that fails is sent
+  again after a short wait, or as soon as the page is shown again, and the upload goes
+  on from what the server already has. This works even after the page is reloaded and
+  the same file is chosen again. The page shows a progress bar with the
+  megabytes sent, asks the learner to keep it open, and asks the phone to keep the
+  screen on while it runs (iOS 16.4 and later). After many failures in a row it stops
+  and says that pressing *Upload* goes on from where it stopped. When every piece is
+  in, the form is submitted without the file; the server joins the pieces and saves
+  the video as before. A repeated submission returns the first answer instead of
+  saving a second video, and waits for it if the first is still being saved. The size limit is the one the upload form already had (site,
+  course and PHP). Pieces of an upload abandoned for a day are removed when the next
+  upload in the activity starts. Uploads from computers and recordings are unchanged.
+- **Learners were not told that AI feedback waits for the AI policy.** A submitted
+  video goes to the AI only after its learner accepts the site's AI usage policy, which
+  is shown on the AI feedback page. A learner who only uploads may never open that page,
+  so the upload got no feedback and nothing said why. The activity page and the upload
+  page now tell such a learner, with a button to the page where the policy can be read
+  and accepted. It is shown only when the activity sends submitted videos to the AI and
+  the site's AI is set up.
+
 ### GitHub releases from `version.php`
 
 #### Added
