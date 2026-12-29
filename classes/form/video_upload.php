@@ -42,7 +42,7 @@ class video_upload extends \moodleform {
      * @return void
      */
     protected function definition() {
-        global $COURSE, $CFG, $PAGE;
+        global $COURSE, $CFG, $PAGE, $USER;
         $mform = $this->_form;
         /** @var \mod_videoassessment\va $va */
         $va = $this->_customdata->va;
@@ -147,13 +147,6 @@ class video_upload extends \moodleform {
             $mform->addElement('radio', 'upload', get_string('uploadfile', 'videoassessment'), '', 0);
             $mform->addHelpButton('upload', 'uploadfile', 'videoassessment');
 
-            if ($mobile) {
-                $spinner = "<div class='mdl-align upload-progress' style='display:none'>"
-                    . "<i class='icon fa fa-circle-o-notch fa-spin fa-fw' aria-hidden='true'></i><br/>"
-                    . "<h3>" . get_string('uploadingvideonotice', 'videoassessment') . "</h3>"
-                    . "</div><br/>";
-                $mform->addElement('html', $spinner);
-            }
             $maxbytes = $COURSE->maxbytes;
             if ($CFG->version < va::MOODLE_VERSION_23) {
                 $acceptedtypes = ['*'];
@@ -172,6 +165,16 @@ class video_upload extends \moodleform {
                     ]
                 );
                 $mform->addElement('static', 'mobilevideo', "", $input);
+                // Phones send the file in pieces (mobile_upload.js), which
+                // fills these in as the upload goes.
+                $mform->addElement('html', self::mobile_progress_html());
+                $PAGE->requires->js_call_amd('mod_videoassessment/mobile_upload', 'init', [[
+                    'cmid' => (int)$va->cm->id,
+                    'chunkurl' => (new \moodle_url('/mod/videoassessment/upload_chunk.php'))->out(false),
+                    'chunksize' => \mod_videoassessment\chunked_upload::chunk_bytes(),
+                    'maxbytes' => \mod_videoassessment\chunked_upload::max_bytes($va->cm, $va->course, $USER),
+                    'maxsize' => display_size(\mod_videoassessment\chunked_upload::max_bytes($va->cm, $va->course, $USER)),
+                ]]);
             } else {
                 $str = va::str('video');
                 $mform->addElement(
@@ -217,17 +220,7 @@ class video_upload extends \moodleform {
 
         $PAGE->requires->js_call_amd('mod_videoassessment/mod_form', 'initUploadTypeChange');
         $buttonarray = [];
-        if ($mobile) {
-            $PAGE->requires->js_call_amd(
-                'mod_videoassessment/videoassessment',
-                'init_mobile_upload_progress_bar',
-                []
-            );
-            $btn = "submit";
-        } else {
-            $btn = "submit";
-        }
-        $buttonarray[] = &$mform->createElement($btn, 'submitbutton', get_string('upload'));
+        $buttonarray[] = &$mform->createElement('submit', 'submitbutton', get_string('upload'));
         $buttonarray[] = &$mform->createElement(
             'button',
             'cancelbutton',
@@ -262,6 +255,13 @@ class video_upload extends \moodleform {
             return $errors;
         }
 
+        // Phones send the file in pieces to upload_chunk.php and then submit
+        // the form without it. view_upload_video() checks that every piece
+        // has arrived before it saves the video.
+        if (optional_param('chunkupload', '', PARAM_ALPHANUM) !== '') {
+            return $errors;
+        }
+
         if (isset($data['mobile']) && empty($data['mobileurl'])) {
             if (empty($files['mobilevideo'])) {
                 $errors['mobilevideo'] = va::str('erroruploadvideo');
@@ -269,5 +269,36 @@ class video_upload extends \moodleform {
         }
 
         return $errors;
+    }
+
+    /**
+     * Progress bar, status line and error box of the upload on phones.
+     *
+     * @return string HTML
+     */
+    private static function mobile_progress_html(): string {
+        $bar = \html_writer::div(
+            \html_writer::div('', 'progress-bar', [
+                'role' => 'progressbar',
+                'style' => 'width: 0%',
+                'aria-valuemin' => 0,
+                'aria-valuemax' => 100,
+                'aria-valuenow' => 0,
+                'aria-label' => get_string('uploadingvideo', 'videoassessment'),
+            ]),
+            'progress mb-2'
+        );
+        $progress = \html_writer::div(
+            $bar
+                . \html_writer::div('', 'va-mobile-upload-status', ['aria-live' => 'polite'])
+                . \html_writer::div(get_string('mobileuploadkeepopen', 'videoassessment'), 'small text-muted mt-1'),
+            'va-mobile-upload-progress my-3',
+            ['hidden' => 'hidden']
+        );
+        $error = \html_writer::div('', 'alert alert-danger va-mobile-upload-error my-3', [
+            'role' => 'alert',
+            'hidden' => 'hidden',
+        ]);
+        return $progress . $error;
     }
 }

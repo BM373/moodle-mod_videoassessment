@@ -1,7 +1,7 @@
 Video Assessment
 ================
 
-Current version: **1.3.0-beta6** (Build: 2026111000)
+Current version: **1.3.0-beta8** (Build: 2026121101)
 
 Requirements
 ------------

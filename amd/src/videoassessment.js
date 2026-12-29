@@ -15,8 +15,7 @@
 
 /* eslint-disable
    promise/always-return, promise/no-nesting,
-   no-restricted-properties, camelcase, no-empty-function,
-   consistent-return */
+   no-restricted-properties, camelcase */
 /**
  * Video assessment
  *
@@ -37,11 +36,6 @@ define([
 
     const SELECTORS = {
         commentButton: '.commentbutton',
-        uploadButton: '#id_submitbutton',
-        mobileForm: '#mobileform',
-        mobileVideoInput: '#id_mobilevideo',
-        videoError: '#id_error_mobilevideo',
-        uploadProgress: '.upload-progress',
     };
 
     const mobileshowallcomment = () => {
@@ -92,76 +86,6 @@ define([
         // Placeholder
     };
 
-    const init_mobile_upload_progress_bar = () => {
-        $(SELECTORS.uploadButton).on('click', function(e) {
-            const uploadType = $('input[name="upload"]:checked').val();
-            const videoFile = $(SELECTORS.mobileVideoInput)[0].files[0];
-
-            window.onbeforeunload = null;
-
-            if (uploadType === '1') {
-                $(SELECTORS.mobileForm).submit();
-                return;
-            }
-
-            e.preventDefault();
-
-            const url = $(SELECTORS.mobileForm).attr('action');
-            const formData = new FormData($(SELECTORS.mobileForm)[0]);
-            const id = formData.get('id');
-
-            const submitForm = () => {
-                $.ajax({
-                    url: url,
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    xhr: () => {
-                        const xhr = new XMLHttpRequest();
-                        if (xhr.upload) {
-                            xhr.upload.addEventListener('progress', () => {
-                                $(SELECTORS.uploadProgress).show();
-                            });
-                        }
-                        return xhr;
-                    },
-                    success: (data) => {
-                        try {
-                            if (data && data.action) {
-                                window.location.href = `${url}?action=${data.action}&id=${id}`;
-                            } else {
-                                window.location.href = `${url}?id=${id}`;
-                            }
-                        } catch (error) {
-                            Notification.exception(error);
-                        }
-                    },
-                    error: Notification.exception,
-                });
-            };
-
-            if (!videoFile) {
-                $(SELECTORS.videoError).text(M.str.videoassessment.erroruploadvideo).show();
-                return false;
-            }
-
-            if (videoFile.size > 500000000) {
-                Str.get_strings([
-                    {key: 'uploadmessage', component: 'videoassessment'},
-                    {key: 'upload', component: 'moodle'},
-                    {key: 'cancel', component: 'moodle'},
-                ]).then(strings => {
-                    Notification.confirm(strings[0], '', strings[1], strings[2])
-                        .then(submitForm)
-                        .catch(() => { });
-                }).catch(Notification.exception);
-            } else {
-                submitForm();
-            }
-        });
-    };
-
     /**
      * Check if we should redirect to the advanced grading page after activity creation.
      * This is triggered by the "Save and create rubric" button on the mod_form.
@@ -187,7 +111,6 @@ define([
         mobileshowallcomment,
         init_message_sent_window,
         init_upload_file_step,
-        init_mobile_upload_progress_bar,
         checkRedirectToGrading
     };
 });

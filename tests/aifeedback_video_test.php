@@ -729,4 +729,42 @@ final class aifeedback_video_test extends \advanced_testcase {
         $this->assertStringStartsWith('動画の文字起こし', $message->subject);
         $this->assertSame('en', current_language(), 'The language of the request is restored.');
     }
+
+    /**
+     * A learner who has not accepted the AI policy is told on the activity
+     * and upload pages that AI feedback waits for it. Nothing is shown once
+     * the policy is accepted, to teachers, or when submitted videos do not go
+     * to the AI.
+     *
+     * @return void
+     */
+    public function test_policy_notice_for_learners_who_have_not_accepted(): void {
+        global $DB, $OUTPUT, $PAGE;
+        ['va' => $record, 'cm' => $cm, 'context' => $context, 'student' => $student] = $this->setup_activity();
+        $course = get_course($cm->course);
+        // Render as on the web: the command-line renderer drops the button's form.
+        $PAGE->set_url('/mod/videoassessment/view.php', ['id' => $cm->id]);
+        $OUTPUT = $PAGE->get_renderer('core', null, RENDERER_TARGET_GENERAL);
+        $notice = function () use ($context, $cm, $course): string {
+            return (new va($context, $cm, $course))->ai_policy_notice();
+        };
+
+        $this->setUser($student);
+        $this->assertStringContainsString(get_string('aifb_policypending', 'videoassessment'), $notice());
+        $this->assertMatchesRegularExpression('~<form method="get" action="[^"]*/mod/videoassessment/aifeedback\.php"~', $notice());
+        $this->assertStringContainsString('name="id" value="' . $cm->id . '"', $notice());
+
+        \core_ai\manager::user_policy_accepted((int)$student->id, $context->id);
+        $this->assertSame('', $notice());
+
+        $other = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setUser($other);
+        $DB->set_field('videoassessment', 'aifeedbackauto', 0, ['id' => $record->id]);
+        $this->assertSame('', $notice(), 'Submitted videos do not go to the AI.');
+        $DB->set_field('videoassessment', 'aifeedbackauto', 1, ['id' => $record->id]);
+        $this->assertNotSame('', $notice());
+
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
+        $this->assertSame('', $notice());
+    }
 }

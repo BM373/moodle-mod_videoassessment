@@ -463,6 +463,41 @@ class va {
     }
 
     /**
+     * Tell a learner that AI feedback waits until they accept the AI policy.
+     *
+     * A submitted video goes to the AI only after its learner has accepted the
+     * site's AI usage policy. The policy is shown on the AI feedback page, which
+     * a learner who only uploads may never open, so the upload got no feedback
+     * and nothing said why.
+     *
+     * @return string HTML, empty when the learner has accepted or the activity
+     *     does not send submitted videos to the AI.
+     */
+    public function ai_policy_notice(): string {
+        global $OUTPUT, $USER;
+        if (
+            empty($this->va->aifeedback) || empty($this->va->aifeedbackauto) || $this->is_teacher()
+            || !aifeedback\attempt_manager::site_ready()
+            || \core_ai\manager::get_user_policy_status((int)$USER->id)
+        ) {
+            return '';
+        }
+        // A real button: a link styled as one takes the warning's text colour,
+        // which cannot be read on blue. The box is built here because
+        // $OUTPUT->notification() cleans its message and drops the button.
+        $button = $OUTPUT->render(new \single_button(
+            new \moodle_url('/mod/videoassessment/aifeedback.php', ['id' => $this->cm->id]),
+            self::str('aifb_policypending_button'),
+            'get',
+            \single_button::BUTTON_PRIMARY
+        ));
+        return \html_writer::div(
+            \html_writer::div(self::str('aifb_policypending')) . \html_writer::div($button, 'mt-2'),
+            'alert alert-warning va-aifb-policypending'
+        );
+    }
+
+    /**
      * Render the video upload page and handle upload/association actions.
      *
      * Handles YouTube URL association, direct uploads, and mobile uploads.
@@ -639,28 +674,54 @@ class va {
                     die;
                 } else {
                     if (!empty($data->mobile)) {
-                        if ($mobilevideofile === null) {
-                            throw new \moodle_exception('erroruploadvideo', self::VA);
-                        }
-                        $upload->create_temp_dirs();
-                        $tmpname = $upload->get_temp_name($mobilevideofile['name']);
-                        $tmppath = $upload->get_tempdir() . '/upload/' . $tmpname;
-                        if (!move_uploaded_file($mobilevideofile['tmp_name'], $tmppath)) {
-                            throw new \moodle_exception('invaliduploadedfile', self::VA);
+                        // Phones send the file in pieces to upload_chunk.php
+                        // first (mobile_upload.js), then submit the form with
+                        // the upload's id instead of the file.
+                        $chunkid = optional_param('chunkupload', '', PARAM_ALPHANUM);
+                        $chunked = null;
+                        if ($chunkid !== '') {
+                            $chunked = chunked_upload::for_user($this->cm, $this->course, $USER, $chunkid);
+                            // A submission sent again while the first is still
+                            // saving waits for it, then returns its answer.
+                            $chunked->lock_for_saving();
+                            if (($response = $chunked->done_response()) !== null) {
+                                $chunked->release();
+                                echo $response;
+                                die;
+                            }
+                            $originalname = required_param('chunkname', PARAM_FILE);
+                            $tmpname = $chunked->finish(required_param('chunktotal', PARAM_INT), $originalname, $upload);
+                        } else {
+                            if ($mobilevideofile === null) {
+                                throw new \moodle_exception('erroruploadvideo', self::VA);
+                            }
+                            $originalname = $mobilevideofile['name'];
+                            $upload->create_temp_dirs();
+                            $tmpname = $upload->get_temp_name($originalname);
+                            $tmppath = $upload->get_tempdir() . '/upload/' . $tmpname;
+                            if (!move_uploaded_file($mobilevideofile['tmp_name'], $tmppath)) {
+                                throw new \moodle_exception('invaliduploadedfile', self::VA);
+                            }
                         }
 
-                        $videoid = $upload->video_data_add($tmpname, $mobilevideofile['name']);
+                        $videoid = $upload->video_data_add($tmpname, $originalname);
 
                         // Item #3: background conversion (see above).
                         $upload->queue_conversion($tmpname);
+                        // The piece-by-piece upload always gets JSON, so that
+                        // the browser can tell a saved video from an error page.
                         $action = "";
                         if ($this->is_teacher()) {
                             if (empty($data->user) || empty($data->timing)) {
                                 $action = 'videos';
-                                $this->view_redirect('videos');
+                                if (!$chunked) {
+                                    $this->view_redirect('videos');
+                                }
                             } else {
                                 $this->associate_video($data->user, $data->timing, $videoid);
-                                $this->view_redirect();
+                                if (!$chunked) {
+                                    $this->view_redirect();
+                                }
                             }
                         } else {
                             if (empty($data->timing) || !in_array($data->timing, ['before', 'after'])) {
@@ -669,9 +730,13 @@ class va {
                             $this->associate_video($USER->id, $data->timing, $videoid);
                             $this->emailtostudent($this->cm->instance, $data->timing);
                         }
-                        echo json_encode([
+                        $response = json_encode([
                             'action' => $action,
                         ]);
+                        if ($chunked) {
+                            $chunked->mark_done($response);
+                        }
+                        echo $response;
                         die;
                     } else {
                         $files = $fs->get_area_files(\context_user::instance($USER->id)->id, 'user', 'draft', $data->video);
@@ -715,6 +780,7 @@ class va {
         // page looks like the earlier upload never happened.
         if (!$this->is_teacher()) {
             $o .= $this->conversion_notification((int)$USER->id, ['before', 'after']);
+            $o .= $this->ai_policy_notice();
         } else if ($targetuser) {
             $o .= $this->conversion_notification($targetuser, [$targettiming]);
         }
@@ -1893,6 +1959,7 @@ class va {
             // the learner their fresh upload is being processed, or could
             // not be, rather than letting the page look as if nothing was uploaded.
             $o .= $this->conversion_notification((int)$USER->id, ['before', 'after']);
+            $o .= $this->ai_policy_notice();
             $trainingpassed = $DB->get_field('videoassessment_aggregation', 'passtraining', [
                 'videoassessment' => $this->va->id,
                 'userid' => $USER->id,
@@ -4167,6 +4234,9 @@ class va {
      */
     private function download_xls_report() {
         global $CFG, $DB;
+
+        // The report holds every learner's scores and comments.
+        $this->teacher_only();
 
         $groupid = groups_get_activity_group($this->cm, true);
         $currentgroup = groups_get_group($groupid, 'name');
